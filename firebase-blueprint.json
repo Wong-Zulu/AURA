@@ -1,0 +1,1151 @@
+{
+  "entities": {
+    "TestConnection": {
+      "title": "TestConnection",
+      "description": "Connectivity probe document for verifying Firestore server reachability.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Probe status text."
+        }
+      },
+      "required": ["status"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user identity document synchronized on Google login.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Verified email address."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Health facility catchment workspace (e.g., kasakula-rhc) holding clinical and WASH collections.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Workspace identifier."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Human-readable facility catchment name."
+        },
+        "facility": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Health facility name."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of workspace creator/owner."
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial catchment seed data has been initialized."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["id", "name", "facility", "ownerUid", "seeded", "createdAt", "updatedAt"]
+    },
+    "WorkspaceStaff": {
+      "title": "WorkspaceStaff",
+      "description": "Authorized health facility or CHW staff membership record inside a catchment workspace.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of staff member."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Staff email."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["chw", "facility", "admin"],
+          "description": "Operational role assigned by workspace admin."
+        },
+        "outreachPost": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Assigned Level 5 Outreach Post."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "ClinicalCase": {
+      "title": "ClinicalCase",
+      "description": "Pediatric iCCM triage encounter synchronized between CHW Outreach Post and Health Facility.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Case visit identifier (e.g., AUR-2001)."
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent workspace ID."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase UID of creating staff user."
+        },
+        "patientId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Persistent Patient ID."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Visit ISO date YYYY-MM-DD."
+        },
+        "childName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Child full name."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Male", "Female"],
+          "description": "Child biological sex."
+        },
+        "age": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Formatted age label."
+        },
+        "guardian": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Parent or caregiver name."
+        },
+        "village": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Village name."
+        },
+        "chwName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Attending CHW name."
+        },
+        "outreachPost": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Level 5 Outreach Post."
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "CAT display time."
+        },
+        "conditions": {
+          "type": "array",
+          "description": "Bounded list of detected conditions (max 10)."
+        },
+        "classification": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Deterministic iCCM triage classification."
+        },
+        "dangerSigns": {
+          "type": "array",
+          "description": "Bounded list of danger signs (max 10)."
+        },
+        "isUrgentReferral": {
+          "type": "boolean",
+          "description": "Whether urgent facility referral is triggered."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Pending Facility Arrival",
+            "Attended - Follow-up Needed",
+            "Follow-up Completed",
+            "Community Managed"
+          ],
+          "description": "Case lifecycle status."
+        },
+        "commoditiesUsed": {
+          "type": "array",
+          "description": "Bounded list of dispensed commodities (max 10)."
+        },
+        "facilityNotes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Facility clinician treatment summary."
+        },
+        "followUpInstructions": {
+          "type": "array",
+          "description": "Written follow-up orders (max 12)."
+        },
+        "abuseFlagged": {
+          "type": "boolean",
+          "description": "Whether safeguarding screen flagged."
+        },
+        "caregiverConsent": {
+          "type": "boolean",
+          "description": "Caregiver consent confirmation."
+        },
+        "consentTimestamp": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Timestamp of consent capture."
+        },
+        "malariaTravelStatus": {
+          "type": "string",
+          "enum": ["Travelled Case", "Local Case"],
+          "description": "Community malaria travel status."
+        },
+        "malariaTravelDestination": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Travel destination district."
+        },
+        "dhis2SyncStatus": {
+          "type": "string",
+          "enum": [
+            "Pending Verification",
+            "Verified · Ready for DHIS2",
+            "Flagged for Review"
+          ],
+          "description": "Monthly DHIS2 verification state."
+        },
+        "dhis2VerifiedBy": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Verifying facility officer."
+        },
+        "dhis2VerifiedAt": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Verification timestamp."
+        },
+        "followUpValidation": {
+          "type": "object",
+          "description": "Pre-save clinical validation result."
+        },
+        "followUpAudioOrder": {
+          "type": "object",
+          "description": "Optional vernacular audio follow-up order payload."
+        },
+        "birthCertificateStatus": {
+          "type": "string",
+          "enum": ["Registered (Certificate Issued)", "Birth Notification Only", "Not Registered", "Unknown"],
+          "description": "Child birth registration status."
+        },
+        "birthCertificateNumber": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional birth certificate or notification number."
+        },
+        "schoolGoingStatus": {
+          "type": "string",
+          "enum": ["Attending School", "Not Attending School", "Too Young / Pre-School", "Unknown"],
+          "description": "School attendance status under Zambia free education policy."
+        },
+        "schoolAbsenceReason": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Reason reported if school-age child is not attending school."
+        },
+        "teleConsult": {
+          "type": "object",
+          "description": "Optional CHW-to-Facility asynchronous clinical sense-check / tele-consult request and clinician reply."
+        },
+        "delayedArrivalReason": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Recorded barrier explaining why an overdue referred patient took 2 or more days to reach the health facility."
+        },
+        "delayedArrivalOtherNote": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Free-text specification when delayed arrival reason is Other (specify)."
+        },
+        "arrivalDaysElapsed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365,
+          "description": "Number of days elapsed between referral and facility arrival."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "ownerUid",
+        "patientId",
+        "date",
+        "childName",
+        "gender",
+        "age",
+        "guardian",
+        "village",
+        "chwName",
+        "outreachPost",
+        "timestamp",
+        "conditions",
+        "classification",
+        "dangerSigns",
+        "isUrgentReferral",
+        "status",
+        "commoditiesUsed",
+        "facilityNotes",
+        "followUpInstructions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PatientRecord": {
+      "title": "PatientRecord",
+      "description": "Longitudinal patient directory entry with recent visit summary.",
+      "type": "object",
+      "properties": {
+        "patientId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Persistent Patient ID."
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent workspace ID."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Creating staff Firebase UID."
+        },
+        "childName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Child full name."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Male", "Female"],
+          "description": "Child gender."
+        },
+        "age": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Child age label."
+        },
+        "guardian": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Caregiver name."
+        },
+        "village": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Home village."
+        },
+        "outreachPost": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Assigned outreach post."
+        },
+        "birthCertificateStatus": {
+          "type": "string",
+          "enum": ["Registered (Certificate Issued)", "Birth Notification Only", "Not Registered", "Unknown"],
+          "description": "Child birth registration status."
+        },
+        "birthCertificateNumber": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional birth certificate or notification number."
+        },
+        "schoolGoingStatus": {
+          "type": "string",
+          "enum": ["Attending School", "Not Attending School", "Too Young / Pre-School", "Unknown"],
+          "description": "School attendance status under Zambia free education policy."
+        },
+        "schoolAbsenceReason": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Reason reported if school-age child is not attending school."
+        },
+        "visits": {
+          "type": "array",
+          "description": "Bounded longitudinal visits list (max 40)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "patientId",
+        "workspaceId",
+        "ownerUid",
+        "childName",
+        "gender",
+        "age",
+        "guardian",
+        "village",
+        "visits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StockItem": {
+      "title": "StockItem",
+      "description": "CHW commodity inventory balance item.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Commodity SKU code."
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent workspace ID."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Creating staff UID."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Commodity display name."
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Unit of measure."
+        },
+        "count": {
+          "type": "integer",
+          "description": "Current stock balance."
+        },
+        "max": {
+          "type": "integer",
+          "description": "Target maximum stock."
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Commodity category."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "sku",
+        "workspaceId",
+        "ownerUid",
+        "name",
+        "unit",
+        "count",
+        "max",
+        "category",
+        "updatedAt"
+      ]
+    },
+    "StockReceipt": {
+      "title": "StockReceipt",
+      "description": "Monthly CHW commodity resupply receipt ledger entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Receipt identifier."
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent workspace ID."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Recording staff UID."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Receipt date YYYY-MM-DD."
+        },
+        "monthKey": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Month YYYY-MM."
+        },
+        "sku": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Commodity SKU."
+        },
+        "itemName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Commodity name."
+        },
+        "qty": {
+          "type": "integer",
+          "description": "Quantity received."
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Resupply source."
+        },
+        "receivedByChw": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Receiving CHW."
+        },
+        "outreachPost": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Outreach post."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional batch note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "ownerUid",
+        "date",
+        "monthKey",
+        "sku",
+        "itemName",
+        "qty",
+        "source",
+        "receivedByChw",
+        "outreachPost",
+        "createdAt"
+      ]
+    },
+    "WaterPoint": {
+      "title": "WaterPoint",
+      "description": "Catchment water point infrastructure record synced from mWater or facility updates.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Water point ID."
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent workspace ID."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Recording staff UID."
+        },
+        "mWaterId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "mWater site code."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Water point name."
+        },
+        "sourceType": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Water source type."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude coordinate."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude coordinate."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Functional", "Damaged", "Contaminated", "Disused"],
+          "description": "Operational water point status."
+        },
+        "nearestVillage": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Nearest village."
+        },
+        "sharedByPosts": {
+          "type": "array",
+          "description": "Outreach posts sharing water source (max 10)."
+        },
+        "lastInspected": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Last inspection date."
+        },
+        "ecoliRisk": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Contamination risk classification."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Field inspection notes."
+        },
+        "sourceSystem": {
+          "type": "string",
+          "enum": ["mwater-api", "mwater-catchment-seed", "manual-chw"],
+          "description": "Originating system."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "ownerUid",
+        "mWaterId",
+        "name",
+        "sourceType",
+        "lat",
+        "lng",
+        "status",
+        "nearestVillage",
+        "sharedByPosts",
+        "lastInspected",
+        "ecoliRisk",
+        "notes",
+        "sourceSystem",
+        "updatedAt"
+      ]
+    },
+    "SafeguardingAlert": {
+      "title": "SafeguardingAlert",
+      "description": "Anonymized MCDSS child-protection alert (zero child names, zero Patient IDs, zero photos).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Anonymized MCDSS alert ID."
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent workspace ID."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Submitting staff UID."
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Alert time."
+        },
+        "village": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Village name."
+        },
+        "childAge": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Child age bracket."
+        },
+        "bruiseLocation": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Anatomical bruise region."
+        },
+        "bruiseStage": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Estimated bruise stage."
+        },
+        "patterned": {
+          "type": "boolean",
+          "description": "Whether patterned mark flagged."
+        },
+        "alertCategory": {
+          "type": "string",
+          "enum": ["physical_abuse", "educational_neglect"],
+          "description": "Category of safeguarding concern."
+        },
+        "neglectReason": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Reported reason for suspected educational neglect."
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Dispatch status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "ownerUid",
+        "timestamp",
+        "village",
+        "childAge",
+        "bruiseLocation",
+        "bruiseStage",
+        "patterned",
+        "status",
+        "createdAt"
+      ]
+    },
+    "MaternalRecord": {
+      "title": "MaternalRecord",
+      "description": "Maternal health, WHO 8-ANC, MMS supplementation, and delivery outcome profile synchronized between CHW Outreach Post and Kasakula RHC.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Maternal record ID (e.g., MAT-2026-001)."
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent workspace ID."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Creating staff Firebase UID."
+        },
+        "fullName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Woman full name."
+        },
+        "ageYears": {
+          "type": "integer",
+          "description": "Woman age in years."
+        },
+        "village": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Home village."
+        },
+        "outreachPost": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Assigned Level 5 Outreach Post."
+        },
+        "chwName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Responsible CHW name."
+        },
+        "registeredDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Registration date YYYY-MM-DD."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active Pregnancy", "Delivered", "Miscarriage", "Abortion", "Deceased"],
+          "description": "Current maternal care status."
+        },
+        "changeInCare": {
+          "type": "string",
+          "enum": ["None", "Refusing care", "Migrated out of area"],
+          "description": "Care status flag."
+        },
+        "tasksEnabled": {
+          "type": "boolean",
+          "description": "Whether automated CHW tasks are active."
+        },
+        "careEndedDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Date of miscarriage/abortion/end of care."
+        },
+        "weeksPregnantAtEnd": {
+          "type": "integer",
+          "description": "Gestational weeks at early pregnancy end."
+        },
+        "gestationalAgeMethod": {
+          "type": "string",
+          "enum": ["lmp", "edd", "weeks", "months", "unknown"],
+          "description": "Method used to calculate gestational age."
+        },
+        "unknownGaReason": {
+          "type": "string",
+          "enum": ["visibly_pregnant", "positive_test", "missed_periods_no_fp"],
+          "description": "Reason gestational age is unknown."
+        },
+        "lmpDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Last menstrual period ISO date."
+        },
+        "eddDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Expected delivery date ISO."
+        },
+        "completedAncClinicVisits": {
+          "type": "integer",
+          "description": "Number of completed facility ANC visits."
+        },
+        "nextAncClinicVisit": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Next scheduled facility ANC visit date."
+        },
+        "lastVisitedDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Most recent CHW home visit date."
+        },
+        "riskFactors": {
+          "type": "object",
+          "description": "Chronic & obstetric risk flags."
+        },
+        "currentDangerSigns": {
+          "type": "array",
+          "description": "Active pregnancy danger signs (max 15)."
+        },
+        "dangerSignPendingFollowUpSince": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Date 3-day pregnancy danger sign follow-up started."
+        },
+        "pncMotherDangerSignSince": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Date 3-day postnatal maternal danger sign follow-up started."
+        },
+        "pncMotherDangerSigns": {
+          "type": "array",
+          "description": "Active postnatal maternal danger signs."
+        },
+        "pncBabyDangerSignsPending": {
+          "type": "array",
+          "description": "Pending baby PNC danger sign follow-ups."
+        },
+        "safePregnancyPractices": {
+          "type": "object",
+          "description": "LLIN, MMS daily supplementation, iron-folate, deworming, TT, HIV testing."
+        },
+        "mmsCumulativeTablets": {
+          "type": "integer",
+          "description": "Total UNIMMAP MMS tablets dispensed."
+        },
+        "mmsLastDispensedDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Last MMS bottle dispensing date."
+        },
+        "visits": {
+          "type": "array",
+          "description": "Bounded maternal home visit log (max 40)."
+        },
+        "deliveryOutcome": {
+          "type": "object",
+          "description": "Structured delivery, stillbirth/newborn outcomes, vaccines, EBF, and PNC milestones."
+        },
+        "pastPregnancies": {
+          "type": "array",
+          "description": "Previous pregnancy outcome condition card summaries (max 12)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "ownerUid",
+        "fullName",
+        "ageYears",
+        "village",
+        "outreachPost",
+        "chwName",
+        "registeredDate",
+        "status",
+        "changeInCare",
+        "tasksEnabled",
+        "gestationalAgeMethod",
+        "completedAncClinicVisits",
+        "lastVisitedDate",
+        "riskFactors",
+        "currentDangerSigns",
+        "safePregnancyPractices",
+        "mmsCumulativeTablets",
+        "visits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RegisterScan": {
+      "title": "RegisterScan",
+      "description": "De-identified monthly summary scanned from CHW Passive or Active paper registers for reconciliation and DHIS2 verification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "monthKey": { "type": "string", "maxLength": 16 },
+        "registerType": { "type": "string", "enum": ["Passive Register", "Active Register"] },
+        "chwName": { "type": "string", "maxLength": 100 },
+        "outreachPost": { "type": "string", "maxLength": 120 },
+        "facility": { "type": "string", "maxLength": 120 },
+        "scannedAt": { "type": "string", "maxLength": 40 },
+        "pageCount": { "type": "integer" },
+        "rowsCounted": { "type": "integer" },
+        "auraTotals": { "type": "object" },
+        "chwWrittenTotals": { "type": "object" },
+        "stockBalances": { "type": "array" },
+        "discrepancies": { "type": "array" },
+        "tallyStatus": { "type": "string", "enum": ["Tallied", "Discrepancy Flagged"] },
+        "facilityVerificationStatus": {
+          "type": "string",
+          "enum": ["Pending Verification", "Verified · Ready for DHIS2", "Flagged for Recount"]
+        },
+        "verifiedBy": { "type": "string", "maxLength": 120 },
+        "verifiedAt": { "type": "string", "maxLength": 40 },
+        "chwCorrectionNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "ownerUid",
+        "monthKey",
+        "registerType",
+        "chwName",
+        "outreachPost",
+        "facility",
+        "scannedAt",
+        "pageCount",
+        "rowsCounted",
+        "auraTotals",
+        "chwWrittenTotals",
+        "stockBalances",
+        "discrepancies",
+        "tallyStatus",
+        "facilityVerificationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrgUnit": {
+      "title": "OrgUnit",
+      "description": "Admin-managed DHIS2/HMIS Organisation Unit node (Level 1 National to Level 5 Outreach Post / Village).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 140 },
+        "shortName": { "type": "string", "maxLength": 80 },
+        "code": { "type": "string", "maxLength": 40 },
+        "level": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "parentId": { "type": "string", "maxLength": 64 },
+        "openingDate": { "type": "string", "maxLength": 16 },
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+        "population": { "type": "integer", "minimum": 0, "maximum": 50000000 },
+        "unitType": {
+          "type": "string",
+          "enum": ["National", "Province", "District", "Health Facility", "Outreach Post", "Village"]
+        },
+        "active": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["seed", "manual", "dhis2-json", "csv"] },
+        "importedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "name", "level", "parentId", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/test/connection": {
+      "schema": { "$ref": "#/entities/TestConnection" },
+      "description": "Connectivity check document read by getDocFromServer."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user identity profile strictly readable/writable by owner or bootstrap admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Designated admin UID registry."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Catchment facility workspace metadata."
+    },
+    "/workspaces/{workspaceId}/staff/{staffUid}": {
+      "schema": { "$ref": "#/entities/WorkspaceStaff" },
+      "description": "Authorized CHW/Facility staff roster inside workspace."
+    },
+    "/workspaces/{workspaceId}/cases/{caseId}": {
+      "schema": { "$ref": "#/entities/ClinicalCase" },
+      "description": "iCCM clinical triage cases."
+    },
+    "/workspaces/{workspaceId}/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/PatientRecord" },
+      "description": "Longitudinal patient directory records."
+    },
+    "/workspaces/{workspaceId}/stock/{sku}": {
+      "schema": { "$ref": "#/entities/StockItem" },
+      "description": "CHW commodity inventory balances."
+    },
+    "/workspaces/{workspaceId}/stockReceipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/StockReceipt" },
+      "description": "Monthly commodity receipt entries."
+    },
+    "/workspaces/{workspaceId}/waterPoints/{waterPointId}": {
+      "schema": { "$ref": "#/entities/WaterPoint" },
+      "description": "Shared facility catchment water points."
+    },
+    "/workspaces/{workspaceId}/safeguardingAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SafeguardingAlert" },
+      "description": "Anonymized MCDSS child-protection alerts."
+    },
+    "/workspaces/{workspaceId}/maternalRecords/{maternalId}": {
+      "schema": { "$ref": "#/entities/MaternalRecord" },
+      "description": "Maternal health, ANC, MMS supplementation, and delivery records."
+    },
+    "/workspaces/{workspaceId}/registerScans/{scanId}": {
+      "schema": { "$ref": "#/entities/RegisterScan" },
+      "description": "De-identified scanned CHW paper register tallies, closing stock balances, and DHIS2 verification status."
+    },
+    "/workspaces/{workspaceId}/orgUnits/{ouId}": {
+      "schema": { "$ref": "#/entities/OrgUnit" },
+      "description": "Admin-managed DHIS2/HMIS Organisation Unit hierarchy metadata (Levels 1-5)."
+    }
+  }
+}

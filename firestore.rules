@@ -1,0 +1,521 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'wongzii84@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isMember(wId) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'wongzii84@gmail.com'
+          || exists(/databases/$(database)/documents/workspaces/$(wId)/staff/$(request.auth.uid))
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    match /test/connection {
+      allow get: if request.auth != null;
+    }
+
+    match /users/{userId} {
+      allow get: if request.auth != null && request.auth.token.email_verified == true
+        && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null && request.auth.token.email_verified == true
+        && request.auth.uid == userId && userId.size() <= 128
+        && request.resource.data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == userId
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null && request.auth.token.email_verified == true
+        && request.auth.uid == userId
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{adminUid} {
+      allow get: if request.auth != null && request.auth.token.email_verified == true
+        && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'wongzii84@gmail.com';
+    }
+
+    match /workspaces/{wId} {
+      allow get: if wId.size() <= 64 && wId.matches('^[a-zA-Z0-9_\\-]+$') && (
+        isMember(wId)
+        || (request.auth != null && request.auth.token.email_verified == true && (resource == null || resource.data.ownerUid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (request.auth != null && request.auth.token.email_verified == true && resource.data.ownerUid == request.auth.uid);
+      allow create: if request.auth != null && request.auth.token.email_verified == true
+        && wId.size() <= 64 && wId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll(['id', 'name', 'facility', 'ownerUid', 'seeded', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['id', 'name', 'facility', 'ownerUid', 'seeded', 'createdAt', 'updatedAt'])
+        && request.resource.data.id == wId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 160
+        && request.resource.data.facility is string && request.resource.data.facility.size() <= 120
+        && request.resource.data.seeded is bool
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if (isAdmin() || (request.auth != null && request.auth.token.email_verified == true && resource.data.ownerUid == request.auth.uid))
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.seeded is bool
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'facility', 'seeded', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /workspaces/{wId}/staff/{staffUid} {
+      allow get: if (request.auth != null && request.auth.token.email_verified == true && request.auth.uid == staffUid)
+        || isAdmin()
+        || (request.auth != null && request.auth.token.email_verified == true && get(/databases/$(database)/documents/workspaces/$(wId)).data.ownerUid == request.auth.uid);
+      allow list: if isAdmin()
+        || (request.auth != null && request.auth.token.email_verified == true && get(/databases/$(database)/documents/workspaces/$(wId)).data.ownerUid == request.auth.uid);
+      allow create: if (isAdmin() || (request.auth != null && request.auth.token.email_verified == true && get(/databases/$(database)/documents/workspaces/$(wId)).data.ownerUid == request.auth.uid))
+        && staffUid.size() <= 128 && staffUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'role', 'outreachPost', 'createdAt'])
+        && request.resource.data.uid == staffUid
+        && request.resource.data.role in ['chw', 'facility', 'admin']
+        && request.resource.data.createdAt == request.time;
+      allow update: if (isAdmin() || (request.auth != null && request.auth.token.email_verified == true && get(/databases/$(database)/documents/workspaces/$(wId)).data.ownerUid == request.auth.uid))
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.role in ['chw', 'facility', 'admin']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'role', 'outreachPost']);
+      allow delete: if isAdmin() || (request.auth != null && request.auth.token.email_verified == true && get(/databases/$(database)/documents/workspaces/$(wId)).data.ownerUid == request.auth.uid);
+    }
+
+    match /workspaces/{wId}/cases/{caseId} {
+      allow read: if isMember(wId);
+      allow create: if isMember(wId)
+        && caseId.size() <= 64 && caseId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll([
+          'id', 'workspaceId', 'ownerUid', 'patientId', 'date', 'childName', 'gender',
+          'age', 'guardian', 'village', 'chwName', 'outreachPost', 'timestamp',
+          'conditions', 'classification', 'dangerSigns', 'isUrgentReferral', 'status',
+          'commoditiesUsed', 'facilityNotes', 'followUpInstructions', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'workspaceId', 'ownerUid', 'patientId', 'date', 'childName', 'gender',
+          'age', 'guardian', 'village', 'chwName', 'outreachPost', 'timestamp',
+          'conditions', 'classification', 'dangerSigns', 'isUrgentReferral', 'status',
+          'commoditiesUsed', 'facilityNotes', 'followUpInstructions',
+          'abuseFlagged', 'caregiverConsent', 'consentTimestamp', 'malariaTravelStatus',
+          'malariaTravelDestination', 'dhis2SyncStatus', 'dhis2VerifiedBy', 'dhis2VerifiedAt',
+          'followUpValidation', 'followUpAudioOrder', 'birthCertificateStatus',
+          'birthCertificateNumber', 'schoolGoingStatus', 'schoolAbsenceReason', 'teleConsult',
+          'delayedArrivalReason', 'delayedArrivalOtherNote', 'arrivalDaysElapsed',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == caseId
+        && request.resource.data.workspaceId == wId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.gender in ['Male', 'Female']
+        && request.resource.data.status in ['Pending Facility Arrival', 'Attended - Follow-up Needed', 'Follow-up Completed', 'Community Managed']
+        && request.resource.data.childName is string && request.resource.data.childName.size() <= 120
+        && request.resource.data.conditions is list && request.resource.data.conditions.size() <= 10
+        && request.resource.data.dangerSigns is list && request.resource.data.dangerSigns.size() <= 10
+        && request.resource.data.commoditiesUsed is list && request.resource.data.commoditiesUsed.size() <= 10
+        && request.resource.data.followUpInstructions is list && request.resource.data.followUpInstructions.size() <= 12
+        && (!('birthCertificateStatus' in request.resource.data) || request.resource.data.birthCertificateStatus in ['Registered (Certificate Issued)', 'Birth Notification Only', 'Not Registered', 'Unknown'])
+        && (!('birthCertificateNumber' in request.resource.data) || (request.resource.data.birthCertificateNumber is string && request.resource.data.birthCertificateNumber.size() <= 60))
+        && (!('schoolGoingStatus' in request.resource.data) || request.resource.data.schoolGoingStatus in ['Attending School', 'Not Attending School', 'Too Young / Pre-School', 'Unknown'])
+        && (!('schoolAbsenceReason' in request.resource.data) || (request.resource.data.schoolAbsenceReason is string && request.resource.data.schoolAbsenceReason.size() <= 120))
+        && (!('teleConsult' in request.resource.data) || (
+          request.resource.data.teleConsult is map
+          && request.resource.data.teleConsult.status in ['Awaiting Clinician Review', 'Clinician Replied', 'Acknowledged by CHW']
+          && request.resource.data.teleConsult.doubtArea is string && request.resource.data.teleConsult.doubtArea.size() <= 120
+          && request.resource.data.teleConsult.chwQuestion is string && request.resource.data.teleConsult.chwQuestion.size() <= 600
+        ))
+        && (!('delayedArrivalReason' in request.resource.data) || (request.resource.data.delayedArrivalReason is string && request.resource.data.delayedArrivalReason.size() <= 120))
+        && (!('delayedArrivalOtherNote' in request.resource.data) || (request.resource.data.delayedArrivalOtherNote is string && request.resource.data.delayedArrivalOtherNote.size() <= 240))
+        && (!('arrivalDaysElapsed' in request.resource.data) || (request.resource.data.arrivalDaysElapsed is int && request.resource.data.arrivalDaysElapsed >= 0 && request.resource.data.arrivalDaysElapsed <= 365))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isMember(wId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.workspaceId == resource.data.workspaceId
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.patientId == resource.data.patientId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.status in ['Pending Facility Arrival', 'Attended - Follow-up Needed', 'Follow-up Completed', 'Community Managed']
+        && request.resource.data.classification is string && request.resource.data.classification.size() <= 240
+        && request.resource.data.isUrgentReferral is bool
+        && request.resource.data.facilityNotes is string && request.resource.data.facilityNotes.size() <= 1000
+        && request.resource.data.followUpInstructions is list && request.resource.data.followUpInstructions.size() <= 12
+        && (!('followUpAudioOrder' in request.resource.data) || (
+          request.resource.data.followUpAudioOrder is map
+          && request.resource.data.followUpAudioOrder.dataUrl is string
+          && request.resource.data.followUpAudioOrder.dataUrl.size() <= 700000
+        ))
+        && (!('teleConsult' in request.resource.data) || (
+          request.resource.data.teleConsult is map
+          && request.resource.data.teleConsult.status in ['Awaiting Clinician Review', 'Clinician Replied', 'Acknowledged by CHW']
+        ))
+        && (!('delayedArrivalReason' in request.resource.data) || (request.resource.data.delayedArrivalReason is string && request.resource.data.delayedArrivalReason.size() <= 120))
+        && (!('delayedArrivalOtherNote' in request.resource.data) || (request.resource.data.delayedArrivalOtherNote is string && request.resource.data.delayedArrivalOtherNote.size() <= 240))
+        && (!('arrivalDaysElapsed' in request.resource.data) || (request.resource.data.arrivalDaysElapsed is int && request.resource.data.arrivalDaysElapsed >= 0 && request.resource.data.arrivalDaysElapsed <= 365))
+        && (!('dhis2SyncStatus' in resource.data) || resource.data.dhis2SyncStatus != 'Verified · Ready for DHIS2' || isAdmin())
+        && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dhis2SyncStatus', 'dhis2VerifiedBy', 'dhis2VerifiedAt', 'updatedAt'])
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'classification', 'isUrgentReferral', 'facilityNotes', 'followUpInstructions',
+              'followUpValidation', 'followUpAudioOrder', 'teleConsult',
+              'delayedArrivalReason', 'delayedArrivalOtherNote', 'arrivalDaysElapsed',
+              'dhis2SyncStatus', 'dhis2VerifiedBy', 'dhis2VerifiedAt', 'updatedAt'
+            ])
+            && (resource.data.status != 'Follow-up Completed' || isAdmin())
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /workspaces/{wId}/patients/{patientId} {
+      allow read: if isMember(wId);
+      allow create: if isMember(wId)
+        && patientId.size() <= 64 && patientId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll(['patientId', 'workspaceId', 'ownerUid', 'childName', 'gender', 'age', 'guardian', 'village', 'visits', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly([
+          'patientId', 'workspaceId', 'ownerUid', 'childName', 'gender', 'age',
+          'guardian', 'village', 'outreachPost', 'birthCertificateStatus',
+          'birthCertificateNumber', 'schoolGoingStatus', 'schoolAbsenceReason',
+          'visits', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.patientId == patientId
+        && request.resource.data.workspaceId == wId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.gender in ['Male', 'Female']
+        && request.resource.data.childName is string && request.resource.data.childName.size() <= 120
+        && (!('birthCertificateStatus' in request.resource.data) || request.resource.data.birthCertificateStatus in ['Registered (Certificate Issued)', 'Birth Notification Only', 'Not Registered', 'Unknown'])
+        && (!('birthCertificateNumber' in request.resource.data) || (request.resource.data.birthCertificateNumber is string && request.resource.data.birthCertificateNumber.size() <= 60))
+        && (!('schoolGoingStatus' in request.resource.data) || request.resource.data.schoolGoingStatus in ['Attending School', 'Not Attending School', 'Too Young / Pre-School', 'Unknown'])
+        && (!('schoolAbsenceReason' in request.resource.data) || (request.resource.data.schoolAbsenceReason is string && request.resource.data.schoolAbsenceReason.size() <= 120))
+        && request.resource.data.visits is list && request.resource.data.visits.size() >= 1 && request.resource.data.visits.size() <= 40
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isMember(wId)
+        && request.resource.data.patientId == resource.data.patientId
+        && request.resource.data.workspaceId == resource.data.workspaceId
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (!('birthCertificateStatus' in request.resource.data) || request.resource.data.birthCertificateStatus in ['Registered (Certificate Issued)', 'Birth Notification Only', 'Not Registered', 'Unknown'])
+        && (!('birthCertificateNumber' in request.resource.data) || (request.resource.data.birthCertificateNumber is string && request.resource.data.birthCertificateNumber.size() <= 60))
+        && (!('schoolGoingStatus' in request.resource.data) || request.resource.data.schoolGoingStatus in ['Attending School', 'Not Attending School', 'Too Young / Pre-School', 'Unknown'])
+        && (!('schoolAbsenceReason' in request.resource.data) || (request.resource.data.schoolAbsenceReason is string && request.resource.data.schoolAbsenceReason.size() <= 120))
+        && request.resource.data.visits is list && request.resource.data.visits.size() >= 1 && request.resource.data.visits.size() <= 40
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'age', 'village', 'outreachPost', 'birthCertificateStatus',
+          'birthCertificateNumber', 'schoolGoingStatus', 'schoolAbsenceReason',
+          'visits', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    match /workspaces/{wId}/stock/{sku} {
+      allow read: if isMember(wId);
+      allow create: if isMember(wId)
+        && sku.size() <= 40 && sku.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll(['sku', 'workspaceId', 'ownerUid', 'name', 'unit', 'count', 'max', 'category', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['sku', 'workspaceId', 'ownerUid', 'name', 'unit', 'count', 'max', 'category', 'updatedAt'])
+        && request.resource.data.sku == sku
+        && request.resource.data.workspaceId == wId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.count is int && request.resource.data.count >= 0 && request.resource.data.count <= 10000
+        && request.resource.data.max is int && request.resource.data.max >= 1 && request.resource.data.max <= 10000
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isMember(wId)
+        && request.resource.data.sku == resource.data.sku
+        && request.resource.data.workspaceId == resource.data.workspaceId
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.count is int && request.resource.data.count >= 0 && request.resource.data.count <= 10000
+        && request.resource.data.max is int && request.resource.data.max >= 1 && request.resource.data.max <= 10000
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'max', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /workspaces/{wId}/stockReceipts/{receiptId} {
+      allow read: if isMember(wId);
+      allow create: if isMember(wId)
+        && receiptId.size() <= 64 && receiptId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll(['id', 'workspaceId', 'ownerUid', 'date', 'monthKey', 'sku', 'itemName', 'qty', 'source', 'receivedByChw', 'outreachPost', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['id', 'workspaceId', 'ownerUid', 'date', 'monthKey', 'sku', 'itemName', 'qty', 'source', 'receivedByChw', 'outreachPost', 'note', 'createdAt'])
+        && request.resource.data.id == receiptId
+        && request.resource.data.workspaceId == wId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 5000
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /workspaces/{wId}/waterPoints/{waterPointId} {
+      allow read: if isMember(wId);
+      allow create: if isMember(wId)
+        && waterPointId.size() <= 64 && waterPointId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll(['id', 'workspaceId', 'ownerUid', 'mWaterId', 'name', 'sourceType', 'lat', 'lng', 'status', 'nearestVillage', 'sharedByPosts', 'lastInspected', 'ecoliRisk', 'notes', 'sourceSystem', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['id', 'workspaceId', 'ownerUid', 'mWaterId', 'name', 'sourceType', 'lat', 'lng', 'status', 'nearestVillage', 'sharedByPosts', 'lastInspected', 'ecoliRisk', 'notes', 'sourceSystem', 'updatedAt'])
+        && request.resource.data.id == waterPointId
+        && request.resource.data.workspaceId == wId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+        && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+        && request.resource.data.status in ['Functional', 'Damaged', 'Contaminated', 'Disused']
+        && request.resource.data.sharedByPosts is list && request.resource.data.sharedByPosts.size() <= 10
+        && request.resource.data.sourceSystem in ['mwater-api', 'mwater-catchment-seed', 'manual-chw']
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 300
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isMember(wId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.workspaceId == resource.data.workspaceId
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.status in ['Functional', 'Damaged', 'Contaminated', 'Disused']
+        && request.resource.data.notes is string && request.resource.data.notes.size() <= 300
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'ecoliRisk', 'lastInspected', 'notes', 'sourceSystem', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /workspaces/{wId}/safeguardingAlerts/{alertId} {
+      allow read, update: if isAdmin() || (
+        request.auth != null && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/workspaces/$(wId)/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/workspaces/$(wId)/staff/$(request.auth.uid)).data.role in ['facility', 'admin']
+      );
+      allow create: if isMember(wId)
+        && alertId.size() <= 64 && alertId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll(['id', 'workspaceId', 'ownerUid', 'timestamp', 'village', 'childAge', 'bruiseLocation', 'bruiseStage', 'patterned', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly([
+          'id', 'workspaceId', 'ownerUid', 'timestamp', 'village', 'childAge',
+          'bruiseLocation', 'bruiseStage', 'patterned', 'alertCategory',
+          'neglectReason', 'status', 'createdAt'
+        ])
+        && request.resource.data.id == alertId
+        && request.resource.data.workspaceId == wId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.patterned is bool
+        && (!('alertCategory' in request.resource.data) || request.resource.data.alertCategory in ['physical_abuse', 'educational_neglect'])
+        && (!('neglectReason' in request.resource.data) || (request.resource.data.neglectReason is string && request.resource.data.neglectReason.size() <= 200))
+        && request.resource.data.status is string && request.resource.data.status.size() <= 200
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    function isValidMaternalRecord(data) {
+      return data.id is string && data.id.size() <= 64
+        && data.workspaceId is string && data.workspaceId.size() <= 64
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.ageYears is int && data.ageYears >= 10 && data.ageYears <= 60
+        && data.village is string && data.village.size() <= 100
+        && data.outreachPost is string && data.outreachPost.size() <= 120
+        && data.chwName is string && data.chwName.size() <= 100
+        && data.registeredDate is string && data.registeredDate.size() <= 20
+        && data.status in ['Active Pregnancy', 'Delivered', 'Miscarriage', 'Abortion', 'Deceased']
+        && data.changeInCare in ['None', 'Refusing care', 'Migrated out of area']
+        && data.tasksEnabled is bool
+        && data.gestationalAgeMethod in ['lmp', 'edd', 'weeks', 'months', 'unknown']
+        && data.completedAncClinicVisits is int && data.completedAncClinicVisits >= 0 && data.completedAncClinicVisits <= 20
+        && data.lastVisitedDate is string && data.lastVisitedDate.size() <= 20
+        && data.riskFactors is map
+        && data.currentDangerSigns is list && data.currentDangerSigns.size() <= 15
+        && data.safePregnancyPractices is map
+        && data.mmsCumulativeTablets is int && data.mmsCumulativeTablets >= 0 && data.mmsCumulativeTablets <= 5000
+        && data.visits is list && data.visits.size() <= 40
+        && (!('careEndedDate' in data) || (data.careEndedDate is string && data.careEndedDate.size() <= 20))
+        && (!('weeksPregnantAtEnd' in data) || (data.weeksPregnantAtEnd is int && data.weeksPregnantAtEnd >= 0 && data.weeksPregnantAtEnd <= 46))
+        && (!('unknownGaReason' in data) || data.unknownGaReason in ['visibly_pregnant', 'positive_test', 'missed_periods_no_fp'])
+        && (!('lmpDate' in data) || (data.lmpDate is string && data.lmpDate.size() <= 20))
+        && (!('eddDate' in data) || (data.eddDate is string && data.eddDate.size() <= 20))
+        && (!('nextAncClinicVisit' in data) || (data.nextAncClinicVisit is string && data.nextAncClinicVisit.size() <= 20))
+        && (!('dangerSignPendingFollowUpSince' in data) || (data.dangerSignPendingFollowUpSince is string && data.dangerSignPendingFollowUpSince.size() <= 20))
+        && (!('pncMotherDangerSignSince' in data) || (data.pncMotherDangerSignSince is string && data.pncMotherDangerSignSince.size() <= 20))
+        && (!('pncMotherDangerSigns' in data) || (data.pncMotherDangerSigns is list && data.pncMotherDangerSigns.size() <= 10))
+        && (!('pncBabyDangerSignsPending' in data) || (data.pncBabyDangerSignsPending is list && data.pncBabyDangerSignsPending.size() <= 6))
+        && (!('mmsLastDispensedDate' in data) || (data.mmsLastDispensedDate is string && data.mmsLastDispensedDate.size() <= 20))
+        && (!('deliveryOutcome' in data) || data.deliveryOutcome is map)
+        && (!('pastPregnancies' in data) || (data.pastPregnancies is list && data.pastPregnancies.size() <= 12));
+    }
+
+    match /workspaces/{wId}/maternalRecords/{maternalId} {
+      allow read: if isMember(wId);
+      allow create: if isMember(wId)
+        && maternalId.size() <= 64 && maternalId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll([
+          'id', 'workspaceId', 'ownerUid', 'fullName', 'ageYears', 'village', 'outreachPost',
+          'chwName', 'registeredDate', 'status', 'changeInCare', 'tasksEnabled',
+          'gestationalAgeMethod', 'completedAncClinicVisits', 'lastVisitedDate',
+          'riskFactors', 'currentDangerSigns', 'safePregnancyPractices',
+          'mmsCumulativeTablets', 'visits', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'workspaceId', 'ownerUid', 'fullName', 'ageYears', 'village', 'outreachPost',
+          'chwName', 'registeredDate', 'status', 'changeInCare', 'tasksEnabled',
+          'careEndedDate', 'weeksPregnantAtEnd', 'gestationalAgeMethod', 'unknownGaReason',
+          'lmpDate', 'eddDate', 'completedAncClinicVisits', 'nextAncClinicVisit', 'lastVisitedDate',
+          'riskFactors', 'currentDangerSigns', 'dangerSignPendingFollowUpSince',
+          'pncMotherDangerSignSince', 'pncMotherDangerSigns', 'pncBabyDangerSignsPending',
+          'safePregnancyPractices', 'mmsCumulativeTablets', 'mmsLastDispensedDate',
+          'visits', 'deliveryOutcome', 'pastPregnancies', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == maternalId
+        && request.resource.data.workspaceId == wId
+        && request.resource.data.ownerUid == request.auth.uid
+        && isValidMaternalRecord(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isMember(wId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.workspaceId == resource.data.workspaceId
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && isValidMaternalRecord(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'changeInCare', 'tasksEnabled', 'careEndedDate', 'weeksPregnantAtEnd',
+          'gestationalAgeMethod', 'unknownGaReason', 'lmpDate', 'eddDate',
+          'completedAncClinicVisits', 'nextAncClinicVisit', 'lastVisitedDate',
+          'riskFactors', 'currentDangerSigns', 'dangerSignPendingFollowUpSince',
+          'pncMotherDangerSignSince', 'pncMotherDangerSigns', 'pncBabyDangerSignsPending',
+          'safePregnancyPractices', 'mmsCumulativeTablets', 'mmsLastDispensedDate',
+          'visits', 'deliveryOutcome', 'pastPregnancies', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    match /workspaces/{wId}/registerScans/{scanId} {
+      allow read: if isMember(wId);
+      allow create: if isMember(wId)
+        && scanId.size() <= 64 && scanId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll([
+          'id', 'workspaceId', 'ownerUid', 'monthKey', 'registerType', 'chwName',
+          'outreachPost', 'facility', 'scannedAt', 'pageCount', 'rowsCounted',
+          'auraTotals', 'chwWrittenTotals', 'stockBalances', 'discrepancies',
+          'tallyStatus', 'facilityVerificationStatus', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'workspaceId', 'ownerUid', 'monthKey', 'registerType', 'chwName',
+          'outreachPost', 'facility', 'scannedAt', 'pageCount', 'rowsCounted',
+          'auraTotals', 'chwWrittenTotals', 'stockBalances', 'discrepancies',
+          'tallyStatus', 'facilityVerificationStatus', 'verifiedBy', 'verifiedAt',
+          'chwCorrectionNote', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == scanId
+        && request.resource.data.workspaceId == wId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.monthKey is string && request.resource.data.monthKey.size() <= 16
+        && request.resource.data.registerType in ['Passive Register', 'Active Register']
+        && request.resource.data.pageCount is int && request.resource.data.pageCount >= 1 && request.resource.data.pageCount <= 20
+        && request.resource.data.rowsCounted is int && request.resource.data.rowsCounted >= 0 && request.resource.data.rowsCounted <= 5000
+        && request.resource.data.auraTotals is map
+        && request.resource.data.chwWrittenTotals is map
+        && request.resource.data.stockBalances is list && request.resource.data.stockBalances.size() <= 12
+        && request.resource.data.discrepancies is list && request.resource.data.discrepancies.size() <= 32
+        && request.resource.data.tallyStatus in ['Tallied', 'Discrepancy Flagged']
+        && request.resource.data.facilityVerificationStatus in ['Pending Verification', 'Verified · Ready for DHIS2', 'Flagged for Recount']
+        && (!('verifiedBy' in request.resource.data) || (request.resource.data.verifiedBy is string && request.resource.data.verifiedBy.size() <= 120))
+        && (!('verifiedAt' in request.resource.data) || (request.resource.data.verifiedAt is string && request.resource.data.verifiedAt.size() <= 40))
+        && (!('chwCorrectionNote' in request.resource.data) || (request.resource.data.chwCorrectionNote is string && request.resource.data.chwCorrectionNote.size() <= 300))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isMember(wId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.workspaceId == resource.data.workspaceId
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.facilityVerificationStatus in ['Pending Verification', 'Verified · Ready for DHIS2', 'Flagged for Recount']
+        && (!('verifiedBy' in request.resource.data) || (request.resource.data.verifiedBy is string && request.resource.data.verifiedBy.size() <= 120))
+        && (!('verifiedAt' in request.resource.data) || (request.resource.data.verifiedAt is string && request.resource.data.verifiedAt.size() <= 40))
+        && (resource.data.facilityVerificationStatus != 'Verified · Ready for DHIS2' || isAdmin())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'facilityVerificationStatus', 'verifiedBy', 'verifiedAt', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    match /workspaces/{wId}/orgUnits/{ouId} {
+      allow read: if isMember(wId) || isAdmin();
+      allow create: if isAdmin()
+        && ouId.size() <= 64
+        && ouId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll([
+          'id', 'workspaceId', 'name', 'level', 'parentId', 'active', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'workspaceId', 'name', 'shortName', 'code', 'level', 'parentId',
+          'openingDate', 'lat', 'lng', 'population', 'unitType', 'active',
+          'source', 'importedBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == ouId
+        && request.resource.data.workspaceId == wId
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 140
+        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 5
+        && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 64
+        && request.resource.data.active is bool
+        && (!('shortName' in request.resource.data) || (request.resource.data.shortName is string && request.resource.data.shortName.size() <= 80))
+        && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 40))
+        && (!('openingDate' in request.resource.data) || (request.resource.data.openingDate is string && request.resource.data.openingDate.size() <= 16))
+        && (!('lat' in request.resource.data) || (request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90))
+        && (!('lng' in request.resource.data) || (request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180))
+        && (!('population' in request.resource.data) || (request.resource.data.population is int && request.resource.data.population >= 0 && request.resource.data.population <= 50000000))
+        && (!('unitType' in request.resource.data) || request.resource.data.unitType in ['National', 'Province', 'District', 'Health Facility', 'Outreach Post', 'Village'])
+        && (!('source' in request.resource.data) || request.resource.data.source in ['seed', 'manual', 'dhis2-json', 'csv'])
+        && (!('importedBy' in request.resource.data) || (request.resource.data.importedBy is string && request.resource.data.importedBy.size() <= 120))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasAll([
+          'id', 'workspaceId', 'name', 'level', 'parentId', 'active', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'workspaceId', 'name', 'shortName', 'code', 'level', 'parentId',
+          'openingDate', 'lat', 'lng', 'population', 'unitType', 'active',
+          'source', 'importedBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.workspaceId == resource.data.workspaceId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 140
+        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 5
+        && request.resource.data.parentId is string && request.resource.data.parentId.size() <= 64
+        && request.resource.data.active is bool
+        && (!('shortName' in request.resource.data) || (request.resource.data.shortName is string && request.resource.data.shortName.size() <= 80))
+        && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 40))
+        && (!('openingDate' in request.resource.data) || (request.resource.data.openingDate is string && request.resource.data.openingDate.size() <= 16))
+        && (!('lat' in request.resource.data) || (request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90))
+        && (!('lng' in request.resource.data) || (request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180))
+        && (!('population' in request.resource.data) || (request.resource.data.population is int && request.resource.data.population >= 0 && request.resource.data.population <= 50000000))
+        && (!('unitType' in request.resource.data) || request.resource.data.unitType in ['National', 'Province', 'District', 'Health Facility', 'Outreach Post', 'Village'])
+        && (!('source' in request.resource.data) || request.resource.data.source in ['seed', 'manual', 'dhis2-json', 'csv'])
+        && (!('importedBy' in request.resource.data) || (request.resource.data.importedBy is string && request.resource.data.importedBy.size() <= 120))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+  }
+}

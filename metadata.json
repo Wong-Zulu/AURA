@@ -1,0 +1,6 @@
+{
+  "name": "AURA — Community Child Health & Clinical Triage",
+  "description": "Multimodal AI paediatric iCCM triage, referral loop, stock tracking, and safeguarding platform for Kasama District CHWs and Kasakula Rural Health Centre.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

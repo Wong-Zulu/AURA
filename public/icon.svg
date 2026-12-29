@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AURA">
+  <rect width="512" height="512" rx="112" fill="#0F4C5C" />
+  <circle cx="256" cy="256" r="154" fill="#186A7D" opacity="0.55" />
+  <circle cx="256" cy="256" r="112" fill="#FFFFFF" opacity="0.96" />
+  <path d="M256 168 L314 316 H282 L270 284 H242 L230 316 H198 L256 168 Z M264 256 L256 228 L248 256 H264 Z" fill="#0F4C5C" />
+  <circle cx="332" cy="184" r="18" fill="#10B981" />
+</svg>
