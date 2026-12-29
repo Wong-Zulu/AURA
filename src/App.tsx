@@ -349,8 +349,18 @@ function AuraAppContent() {
   const [resetSent, setResetSent] = useState(false);
   const [chwUser, setChwUser] = useState<ChwUser>(CHW_ACCOUNTS[0]);
 
-  // View Mode & Navigation
-  const [viewMode, setViewMode] = useState<ViewMode>('split');
+  // View Mode & Navigation (supports standalone /chw and /facility routes)
+  const lockedView: 'mobile' | 'facility' | null = (() => {
+    if (typeof window === 'undefined') return null;
+    const p = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (p === '/chw' || p.startsWith('/chw/')) return 'mobile';
+    if (p === '/facility' || p.startsWith('/facility/')) return 'facility';
+    const v = new URLSearchParams(window.location.search).get('view');
+    if (v === 'mobile' || v === 'chw') return 'mobile';
+    if (v === 'facility' || v === 'rhc') return 'facility';
+    return null;
+  })();
+  const [viewMode, setViewMode] = useState<ViewMode>(lockedView ?? 'split');
   const [chwScreen, setChwScreen] = useState<ChwScreen>('home');
   const [language, setLanguage] = useState<LanguageCode>('en');
 
@@ -3405,28 +3415,53 @@ function AuraAppContent() {
       <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 sticky top-0 z-30 print:hidden">
         <AuraLogo size="sm" />
 
-        <nav className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto">
-          {(
-            [
-              { id: 'split', label: 'Live Loop' },
-              { id: 'mobile', label: 'CHW App' },
-              { id: 'facility', label: 'Kasakula RHC' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setViewMode(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                viewMode === tab.id
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+        {lockedView ? (
+          <div className="hidden sm:flex items-center px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 whitespace-nowrap">
+            {lockedView === 'mobile' ? 'CHW Field Mobile App' : 'Kasakula RHC Dashboard'}
+          </div>
+        ) : (
+          <nav className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto">
+            {(
+              [
+                { id: 'split', label: 'Live Loop' },
+                { id: 'mobile', label: 'CHW App' },
+                { id: 'facility', label: 'Kasakula RHC' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setViewMode(tab.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  viewMode === tab.id
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+            <span className="h-4 w-px bg-slate-300 mx-1 hidden md:inline-block shrink-0" />
+            <a
+              href="/chw"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold text-[#0F4C5C] hover:bg-white transition-colors whitespace-nowrap shrink-0"
+              title="Open CHW Mobile App in its own window"
             >
-              {tab.label}
-            </button>
-          ))}
-        </nav>
+              CHW ↗
+            </a>
+            <a
+              href="/facility"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold text-indigo-700 hover:bg-white transition-colors whitespace-nowrap shrink-0"
+              title="Open Kasakula RHC Dashboard in its own window"
+            >
+              RHC ↗
+            </a>
+          </nav>
+        )}
 
         <div className="flex items-center gap-2 shrink-0">
           <PWAInstallButton />
@@ -3610,30 +3645,50 @@ function AuraAppContent() {
       })()}
 
       {/* MAIN WORKSPACE */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:block print:p-0 print:max-w-none">
+      <main
+        className={`flex-1 w-full mx-auto ${
+          lockedView === 'mobile'
+            ? 'max-w-[460px] p-0 sm:p-6 flex flex-col justify-center'
+            : lockedView === 'facility'
+              ? 'max-w-7xl p-3 sm:p-6'
+              : 'max-w-7xl p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start'
+        } print:block print:p-0 print:max-w-none`}
+      >
         {/* LEFT PANE: CHW MOBILE APP */}
         {(viewMode === 'split' || viewMode === 'mobile') && (
           <section
             className={`${
-              viewMode === 'split' ? 'lg:col-span-5' : 'lg:col-span-6 lg:col-start-4'
-            } flex justify-center print:hidden`}
+              lockedView === 'mobile'
+                ? 'w-full flex justify-center flex-1 sm:flex-initial'
+                : viewMode === 'split'
+                  ? 'lg:col-span-5 flex justify-center'
+                  : 'lg:col-span-6 lg:col-start-4 flex justify-center'
+            } print:hidden`}
           >
             <div
-              className={`w-full max-w-[400px] min-h-[730px] bg-white rounded-[2.6rem] border-[7px] transition-all duration-300 flex flex-col justify-between overflow-hidden relative ${
+              className={`w-full ${
+                lockedView === 'mobile'
+                  ? 'sm:max-w-[420px] min-h-[calc(100dvh-56px)] sm:min-h-[730px] bg-white sm:rounded-3xl sm:border transition-all duration-300'
+                  : 'max-w-[400px] min-h-[730px] bg-white rounded-[2.6rem] border-[7px] transition-all duration-300'
+              } flex flex-col justify-between overflow-hidden relative ${
                 activeDangerGlow
                   ? 'border-rose-600 shadow-[0_0_40px_rgba(225,29,72,0.45)]'
-                  : 'border-slate-900 shadow-xl'
+                  : lockedView === 'mobile'
+                    ? 'sm:border-slate-200 sm:shadow-lg'
+                    : 'border-slate-900 shadow-xl'
               }`}
             >
-              {/* Phone Status Notch Bar */}
-              <div className="bg-slate-900 text-white px-5 py-2 flex items-center justify-between text-[11px] font-medium">
-                <span className="flex items-center gap-1 tabular-nums">
-                  <Clock className="w-3 h-3 text-teal-400" />
-                  {catTime}
-                </span>
-                <div className="w-20 h-4 bg-black rounded-full" />
-                <span className="text-emerald-400 font-semibold">3G Sync</span>
-              </div>
+              {/* Phone Status Notch Bar (shown in simulator/desktop frame only) */}
+              {lockedView !== 'mobile' && (
+                <div className="bg-slate-900 text-white px-5 py-2 flex items-center justify-between text-[11px] font-medium">
+                  <span className="flex items-center gap-1 tabular-nums">
+                    <Clock className="w-3 h-3 text-teal-400" />
+                    {catTime}
+                  </span>
+                  <div className="w-20 h-4 bg-black rounded-full" />
+                  <span className="text-emerald-400 font-semibold">3G Sync</span>
+                </div>
+              )}
 
               {/* AUTHENTICATION GATE */}
               {!isAuthenticated ? (
