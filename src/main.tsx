@@ -19,6 +19,24 @@ console.error = (...args: unknown[]) => {
 
 const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
 const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+const isChwRoute = pathname === '/chw' || pathname.startsWith('/chw/');
+const isFacilityRoute = pathname === '/facility' || pathname.startsWith('/facility/');
+
+if (!isAdminRoute && (isChwRoute || isFacilityRoute)) {
+  const manifestHref = isChwRoute
+    ? '/manifest-chw.webmanifest'
+    : '/manifest-facility.webmanifest';
+  let manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+  if (!manifestLink) {
+    manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    document.head.appendChild(manifestLink);
+  }
+  manifestLink.href = manifestHref;
+  document.title = isChwRoute
+    ? 'AURA CHW — Field Mobile App'
+    : 'AURA — Kasakula RHC Dashboard';
+}
 
 createRoot(document.getElementById('root')!).render(
   isAdminRoute ? <OrgUnitAdminApp /> : <App />
