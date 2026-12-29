@@ -36,6 +36,12 @@ if (!isAdminRoute && (isChwRoute || isFacilityRoute)) {
   document.title = isChwRoute
     ? 'AURA CHW — Field Mobile App'
     : 'AURA — Kasakula RHC Dashboard';
+  const appleTitleMeta = document.querySelector<HTMLMetaElement>(
+    'meta[name="apple-mobile-web-app-title"]'
+  );
+  if (appleTitleMeta) {
+    appleTitleMeta.content = isChwRoute ? 'AURA CHW' : 'AURA RHC';
+  }
 }
 
 createRoot(document.getElementById('root')!).render(
