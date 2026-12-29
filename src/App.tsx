@@ -3773,22 +3773,25 @@ function AuraAppContent() {
 
                   <div className="space-y-2.5 text-center">
                     {lockedView === 'mobile' && (
-                      <button
-                        type="button"
-                        onClick={() => setShowChwSyncModal(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-                      >
-                        {cloudUser && cloudWorkspaceState?.authorized ? (
-                          <Cloud className="w-3.5 h-3.5 text-teal-700" />
-                        ) : (
-                          <Cloud className="w-3.5 h-3.5 text-slate-400" />
-                        )}
-                        <span>
-                          {cloudUser && cloudWorkspaceState?.authorized
-                            ? 'Cloud DB Live · Account'
-                            : 'Sync & Account'}
-                        </span>
-                      </button>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <PWAInstallButton showLabel />
+                        <button
+                          type="button"
+                          onClick={() => setShowChwSyncModal(true)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                        >
+                          {cloudUser && cloudWorkspaceState?.authorized ? (
+                            <Cloud className="w-3.5 h-3.5 text-teal-700" />
+                          ) : (
+                            <Cloud className="w-3.5 h-3.5 text-slate-400" />
+                          )}
+                          <span>
+                            {cloudUser && cloudWorkspaceState?.authorized
+                              ? 'Cloud DB Live · Account'
+                              : 'Sync & Account'}
+                          </span>
+                        </button>
+                      </div>
                     )}
                     <p className="text-[11px] text-slate-500 text-center">
                       Kasama DHO · Kasakula RHC · Level 5 Outreach Posts
@@ -8121,7 +8124,7 @@ function AuraAppContent() {
             </div>
 
             <div className="flex items-center justify-between gap-3">
-              <PWAInstallButton />
+              <PWAInstallButton showLabel />
               <button
                 type="button"
                 onClick={() => setShowChwSyncModal(false)}
