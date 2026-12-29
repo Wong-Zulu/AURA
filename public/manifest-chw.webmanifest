@@ -1,0 +1,32 @@
+{
+  "id": "/chw",
+  "name": "AURA CHW — Field App",
+  "short_name": "AURA CHW",
+  "description": "Standalone CHW mobile field app for paediatric iCCM triage, maternal health, stock tracking, and register scanning.",
+  "start_url": "/chw",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0F4C5C",
+  "background_color": "#f1f5f9",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
