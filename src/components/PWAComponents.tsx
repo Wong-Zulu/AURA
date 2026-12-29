@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Download, Share, PlusSquare, WifiOff, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
-export const PWAInstallButton: React.FC = () => {
+export const PWAInstallButton: React.FC<{ showLabel?: boolean }> = ({
+  showLabel = false,
+}) => {
   const {
     isInstallable,
     isInstalled,
@@ -19,11 +21,11 @@ export const PWAInstallButton: React.FC = () => {
       <button
         type="button"
         onClick={triggerInstall}
-        className="px-2.5 py-1.5 rounded-xl border border-[#0F4C5C]/25 bg-[#0F4C5C]/5 text-[#0F4C5C] text-xs font-semibold hover:bg-[#0F4C5C]/10 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+        className="px-2.5 py-1.5 rounded-xl border border-[#0F4C5C]/25 bg-[#0F4C5C]/5 text-[#0F4C5C] text-xs font-semibold hover:bg-[#0F4C5C]/10 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
         title="Install AURA on this device for quick offline access"
       >
-        <Download className="w-3.5 h-3.5" />
-        <span className="hidden md:inline">Install App</span>
+        <Download className="w-3.5 h-3.5 shrink-0" />
+        <span className={showLabel ? 'inline' : 'hidden md:inline'}>Install App</span>
       </button>
 
       {isIOS && showIOSInstructions && (
