@@ -1,0 +1,32 @@
+{
+  "id": "/facility",
+  "name": "AURA — Kasakula RHC",
+  "short_name": "AURA RHC",
+  "description": "Standalone Kasakula Rural Health Centre desktop dashboard for referral tracking, surveillance, DHIS2 verification, and reporting.",
+  "start_url": "/facility",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0F4C5C",
+  "background_color": "#f1f5f9",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
